@@ -1,61 +1,134 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# myLib - Library Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Description / Overview
+**myLib** is a simple and intuitive Library Management System designed to help users manage book inventories efficiently. Developed as part of the midterm examination, this system allows users to add, view, edit, and delete book records through a clean and user-friendly interface.
 
-## About Laravel
+## Objectives
+- Understand the fundamentals of CRUD operations in web development.
+- Learn how to design and implement a functional user interface.
+- Apply object-oriented programming and database integration.
+- Develop a practical system that simulates real-world library management.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features / Functionality
+- Add New Book: Easily input new book details into the system.
+- View Book Details: Access full information about each book.
+- Edit Book: Update book information as needed.
+- Delete Book: Remove books from the inventory.
+- Categorization: Organize books by category (e.g., History, Fiction).
+- Search & Filter (optional enhancement): Quickly find books by title or author.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Installation Instructions
+1. *Clone the repository:*
+git clone git clone <repo-url>
+cd myLib
+2. *Install Dependencies*
+composer install 
+npm install
+3. *Environment setup:*
+- Copy .env.example to .env and configure database credentials. 
+- Generate application key:
+4. *Database setup:*
+php artisan migrate –seed
+5. *Run the application:*
+php artisan serve 
+npm run dev
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Usage
+-	Launch the application.
+-	Click on the "+ Add New Book" button to input a new book.
+-	Use the View, Edit, or Delete buttons to manage existing books.
+-	Books are displayed as cards with relevant details including title, author, ISBN, publisher, year, category, and status.
 
-## Learning Laravel
+## Code Snippets
+### List All Books
+public function index()
+{
+    $books = Book::paginate(10);
+    return view('librarian.bookManagement', compact('books'));
+}
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+	
+### Create/Save Book
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+public function store(Request $request)
+{
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'author' => 'required|string|max:255',
+        'isbn' => 'required|string|max:255|unique:books',
+        'category' => 'nullable|string|max:255',
+        'quantity_total' => 'required|integer|min:0',
+    ]);
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+    Book::create([
+        'title' => $request->title,
+        'author' => $request->author,
+        'isbn' => $request->isbn,
+        'category' => $request->category,
+        'quantity_total' => $request->quantity_total,
+        'quantity_available' => $request->quantity_total,
+    ]);
 
-## Laravel Sponsors
+    return redirect()->route('books.index')->with('success', 'Book added successfully.');
+}
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### Edit/Update Book
 
-### Premium Partners
+public function update(Request $request, $book_id)
+{
+    $book = Book::findOrFail($book_id);
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'author' => 'required|string|max:255',
+        'isbn' => 'required|string|max:255|unique:books,isbn,' . $book->book_id . ',book_id',
+        'category' => 'nullable|string|max:255',
+        'quantity_total' => 'required|integer|min:0',
+    ]);
 
-## Contributing
+    $diff = $request->quantity_total - $book->quantity_total;
+    $book->quantity_total = $request->quantity_total;
+    $book->quantity_available += $diff;
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+    $book->title = $request->title;
+    $book->author = $request->author;
+    $book->isbn = $request->isbn;
+    $book->category = $request->category;
+    $book->save();
 
-## Code of Conduct
+    return redirect()->route('books.index')->with('success', 'Book updated successfully.');
+}
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
-## Security Vulnerabilities
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Delete
 
-## License
+public function destroy($book_id)
+{
+    $book = Book::findOrFail($book_id);
+    $book->delete();
+    return redirect()->route('books.index')->with('success', 'Book deleted successfully.');
+}
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Folder Structure
+
+- app/Models: Eloquent models (User, Book, Transaction, Role, Fine)
+- app/Http/Controllers: Controllers for authentication, user, book, and transaction management
+- resources/views: Blade templates for UI
+- routes/web.php: Route definitions
+- database/migrations: Database schema
+- database/seeders: Initial data (roles, etc.)
+
+## Database Schema
+
+- *roles*: role_id, name
+- *users*: user_id, username, fname, mi, lname, email, password, role_id
+- *books*: book_id, title, author, isbn, category, quantity_total, quantity_available
+- *transactions*: transaction_id, user_id, book_id, borrow_date, due_date, return_date, status, quantity
+- *fines*: fine_id, transaction_id, amount, paid, date_paid
+
+## Contributors
+
+- *Aeriel T. Rivera.*
+
+- Developed for DMMMSU System Integration and Architecture 2 (AY 2025-26).
